@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { cadetResources, resourceGroups, resourceHref } from './cadetResources'
 
 const legacy = 'https://sites.google.com/students.lrsd.org/pvnjrotc'
 const album = 'https://photos.app.goo.gl/59h2QjGyXp8HVSKcA'
@@ -68,11 +69,30 @@ function Brand({ light = false }: { light?: boolean }) {
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [active, setActive] = useState(() => window.location.hash.slice(1) || 'home')
+  const resourceSlug = active.startsWith('resources/') ? active.slice('resources/'.length) : null
+  const resource = resourceSlug ? cadetResources.find(page => page.slug === resourceSlug) : undefined
+  const currentNav = resourceSlug !== null ? 'resources' : active
+  const resourceHeading = useRef<HTMLHeadingElement>(null)
+  const lastResource = useRef<string | null>(null)
   useEffect(() => {
     const syncLocation = () => setActive(window.location.hash.slice(1) || 'home')
     window.addEventListener('hashchange', syncLocation)
     return () => window.removeEventListener('hashchange', syncLocation)
   }, [])
+  useEffect(() => {
+    if (resourceSlug !== null) {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      resourceHeading.current?.focus({ preventScroll: true })
+    } else if (lastResource.current !== null) {
+      const target = document.getElementById(active)
+      target?.scrollIntoView({ behavior: 'instant' })
+      target?.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true })
+    }
+    lastResource.current = resourceSlug
+    document.title = resourceSlug !== null
+      ? `${resource?.title ?? 'Resource not found'} | Parkview NJROTC`
+      : 'Parkview NJROTC | Great Leaders Start Here'
+  }, [active, resourceSlug, resource])
 
   function navigate(id: string) {
     setActive(id)
@@ -81,7 +101,12 @@ export default function App() {
 
   return (
     <div id="home">
-      <a href="#main" className="sr-only z-50 bg-gold p-3 text-navy focus:not-sr-only focus:absolute">Skip to content</a>
+      <a href="#main" onClick={event => {
+        event.preventDefault()
+        const main = document.getElementById('main')
+        main?.focus({ preventScroll: true })
+        main?.scrollIntoView()
+      }} className="sr-only z-50 bg-gold p-3 text-navy focus:not-sr-only focus:absolute">Skip to content</a>
       <div className="bg-[#0d192b] text-[#e3e7ee]">
         <div className={`${wrap} flex min-h-9 items-center justify-between gap-2 py-1.5 text-sm`}>
           <span className="flex items-center gap-2"><Icon name="pin" size={15} /> Little Rock, Arkansas</span>
@@ -92,19 +117,46 @@ export default function App() {
         <div className={`${wrap} flex min-h-[76px] items-center justify-between gap-4 lg:min-h-[88px]`}>
           <div onClick={() => navigate('home')}><Brand /></div>
           <nav aria-label="Main navigation" className="hidden items-center gap-5 min-[1100px]:flex xl:gap-8">
-            {nav.map(([label, id]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} aria-current={active === id ? 'location' : undefined} className={`relative flex min-h-11 items-center whitespace-nowrap text-sm font-bold hover:text-burgundy ${active === id ? 'text-burgundy after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-burgundy' : 'text-navy'}`}>{label}</a>)}
+            {nav.map(([label, id]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} aria-current={currentNav === id ? 'location' : undefined} className={`relative flex min-h-11 items-center whitespace-nowrap text-sm font-bold hover:text-burgundy ${currentNav === id ? 'text-burgundy after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-burgundy' : 'text-navy'}`}>{label}</a>)}
           </nav>
           <a href="#contact" onClick={() => navigate('contact')} className="hidden min-h-11 items-center gap-2 whitespace-nowrap bg-burgundy px-4 text-sm font-bold text-white hover:bg-[#65142a] min-[1100px]:inline-flex xl:px-5">Join NJROTC <Icon name="arrow" size={16} /></a>
           <button type="button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="mobile-nav" onClick={() => setMenuOpen(!menuOpen)} className="grid size-11 shrink-0 place-items-center border border-line min-[1100px]:hidden"><Icon name={menuOpen ? 'close' : 'menu'} /></button>
         </div>
         <nav id="mobile-nav" aria-label="Mobile navigation" hidden={!menuOpen} onKeyDown={(event) => { if (event.key === 'Escape') { setMenuOpen(false); document.querySelector<HTMLButtonElement>('button[aria-controls="mobile-nav"]')?.focus() } }} className="border-t border-line bg-ivory min-[1100px]:hidden">
           <div className={`${wrap} grid py-2`}>
-            {[...nav, ['Join NJROTC', 'contact']].map(([label, id]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} aria-current={active === id ? 'location' : undefined} className="flex min-h-11 items-center border-b border-line px-2 text-sm font-bold last:border-0 aria-[current=location]:text-burgundy">{label}</a>)}
+            {[...nav, ['Join NJROTC', 'contact']].map(([label, id]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} aria-current={currentNav === id ? 'location' : undefined} className="flex min-h-11 items-center border-b border-line px-2 text-sm font-bold last:border-0 aria-[current=location]:text-burgundy">{label}</a>)}
           </div>
         </nav>
       </header>
 
-      <main id="main">
+      <main id="main" tabIndex={-1}>
+        {resourceSlug !== null ? (
+          <article aria-labelledby="resource-title">
+            <div className="border-b-4 border-gold bg-navy text-ivory">
+              <div className={`${wrap} py-9 sm:py-12`}>
+                <a href="#resources" className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-gold hover:underline"><span className="rotate-180"><Icon name="arrow" size={17} /></span> All cadet resources</a>
+                <Eyebrow light>Cadet resources</Eyebrow>
+                <h1 ref={resourceHeading} tabIndex={-1} id="resource-title" className="mt-3 font-display text-[clamp(2.65rem,7vw,5rem)] leading-none font-bold uppercase">{resource?.title ?? 'Resource not found'}</h1>
+                <p className="mt-4 max-w-xl text-base leading-relaxed text-[#edf0f5] sm:text-lg">{resource?.description ?? 'This resource may have moved. Return to the directory to find the page you need.'}</p>
+              </div>
+            </div>
+            <div className={`${wrap} py-10 sm:py-14`}>
+              <div className="max-w-3xl space-y-5">
+                {resource?.note && <p className="border-l-4 border-burgundy bg-[#f4e7e9] px-5 py-4 text-base leading-relaxed text-navy">{resource.note}</p>}
+                {resource?.sections.map(({ title, text, list, numbered, columns }) => {
+                  const List = numbered ? 'ol' : 'ul'
+                  return <section key={title} className="border border-line bg-[#fffcf6] p-5 sm:p-7">
+                    <h2 className="font-display text-[29px] leading-none font-bold uppercase">{title}</h2>
+                    {text && <p className="mt-3 text-base leading-relaxed whitespace-pre-line text-slate">{text}</p>}
+                    {list && <List className={`mt-3 space-y-2 ps-6 text-base leading-relaxed text-slate ${numbered ? 'list-decimal' : 'list-disc'} ${columns ? 'sm:columns-2 sm:gap-10' : ''}`}>
+                      {list.map(item => <li key={item} className="break-inside-avoid ps-1">{item}</li>)}
+                    </List>}
+                  </section>
+                })}
+              </div>
+            </div>
+          </article>
+        ) : <>
         <section aria-labelledby="hero-title" className="relative isolate flex min-h-[610px] flex-col justify-end overflow-hidden border-b-4 border-gold bg-navy text-ivory sm:min-h-[620px] lg:min-h-[570px] lg:justify-center">
           <div className="absolute inset-x-0 top-0 -z-20 h-[61%] lg:inset-y-0 lg:right-0 lg:left-[36%] lg:h-full">
             <Photo name="hero" alt="Two Parkview color guard cadets holding the American flag and a second flag" priority className="h-full w-full object-cover object-[50%_36%] lg:object-[50%_39%]" />
@@ -126,7 +178,7 @@ export default function App() {
           <div className={wrap}>
             <Eyebrow>Our mission</Eyebrow>
             <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_.73fr] lg:items-end lg:gap-12">
-              <h2 className="font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">More than a uniform.</h2>
+              <h2 tabIndex={-1} className="font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">More than a uniform.</h2>
               <p className="max-w-lg text-base leading-relaxed text-slate">Parkview’s Navy Junior Reserve Officers Training Corps is a high school pathway that develops skills for life. There’s no obligation to join the military.</p>
             </div>
             <div className="mt-8 grid gap-3 md:grid-cols-3 md:gap-5">
@@ -141,7 +193,7 @@ export default function App() {
         <section id="teams" className="scroll-mt-5 border-y border-line bg-[#eee9df] py-14 sm:py-[68px]">
           <div className={wrap}>
             <Eyebrow>Find your team</Eyebrow>
-            <h2 className="mt-3 font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">Teams &amp; activities</h2>
+            <h2 tabIndex={-1} className="mt-3 font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">Teams &amp; activities</h2>
             <div className="mt-7 grid gap-5 md:grid-cols-3">
               {teams.map(team => <article key={team.title} className="overflow-hidden border border-line bg-ivory">
                 <Photo name={team.image} alt={team.alt} className="aspect-[16/10] w-full object-cover" />
@@ -153,10 +205,19 @@ export default function App() {
         </section>
 
         <section id="resources" className="scroll-mt-5 bg-ivory py-14 sm:py-[68px]">
-          <div className={`${wrap} grid items-start gap-8 md:grid-cols-2 md:gap-12`}>
-            <div><Eyebrow>For cadets</Eyebrow><h2 className="mt-3 font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">Cadet resources</h2><p className="mt-4 max-w-md text-base leading-relaxed text-slate">Find uniform guidance, study materials, unit information, and contacts for your Naval Science instructors.</p></div>
-            <div className="border-y border-line">
-              {[['Uniform guidance & study materials', 'cadet-resouces'], ['Unit chain of command', 'chain-of-command'], ['More about NJROTC', 'learn-more-about-us']].map(([title, slug]) => <a key={slug} href={`${legacy}/${slug}`} className="flex min-h-[61px] items-center justify-between gap-3 border-b border-line px-3 font-bold last:border-0 hover:bg-[#eee9df] hover:text-burgundy">{title}<Icon name="external" /></a>)}
+          <div className={wrap}>
+            <Eyebrow>For cadets</Eyebrow>
+            <h2 tabIndex={-1} className="mt-3 font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">Cadet resources</h2>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate">Browse study guides, uniform references, and information about Parkview NJROTC.</p>
+            <div className="mt-7 grid items-start gap-4 md:grid-cols-3">
+              {resourceGroups.map(group => <section key={group.title} className="border border-line bg-[#fffcf6]">
+                <h3 className="border-b border-line px-4 py-4 font-display text-2xl leading-none font-bold uppercase">{group.title}</h3>
+                <ul>
+                  {group.pages.map(page => <li key={page.slug} className="border-b border-line last:border-0">
+                    <a href={resourceHref(page.slug)} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm font-bold hover:bg-[#eee9df] hover:text-burgundy">{page.title}<Icon name="arrow" size={17} /></a>
+                  </li>)}
+                </ul>
+              </section>)}
             </div>
           </div>
         </section>
@@ -165,7 +226,7 @@ export default function App() {
           <div className={wrap}>
             <Eyebrow light>From the photo album</Eyebrow>
             <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-              <h2 className="font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">Cadets in action</h2>
+              <h2 tabIndex={-1} className="font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">Cadets in action</h2>
               <a href={album} className={`${button} border border-gold text-gold hover:bg-gold hover:text-navy`}>View full album <Icon name="external" size={17} /></a>
             </div>
             <div className="mt-7 grid gap-4 sm:grid-cols-3">
@@ -176,7 +237,7 @@ export default function App() {
 
         <section id="contact" className="scroll-mt-5 bg-ivory py-14 sm:py-[68px]">
           <div className={`${wrap} grid items-start gap-8 md:grid-cols-[.85fr_1.15fr] md:gap-10`}>
-            <div><Eyebrow>Get involved</Eyebrow><h2 className="mt-3 font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">Join Parkview NJROTC</h2><p className="mt-4 max-w-md text-base leading-relaxed text-slate">Interested in joining? Ask a Naval Science instructor about the program and how to enroll.</p><address className="mt-5 text-base leading-relaxed not-italic text-slate">2501 John Barrow Rd, Little Rock, AR 72204<br /><a href="tel:+15014472300" className="inline-flex min-h-11 items-center font-bold text-burgundy underline underline-offset-4">(501) 447-2300</a></address></div>
+            <div><Eyebrow>Get involved</Eyebrow><h2 tabIndex={-1} className="mt-3 font-display text-[clamp(2.65rem,6vw,4rem)] leading-none font-bold uppercase">Join Parkview NJROTC</h2><p className="mt-4 max-w-md text-base leading-relaxed text-slate">Interested in joining? Ask a Naval Science instructor about the program and how to enroll.</p><address className="mt-5 text-base leading-relaxed not-italic text-slate">2501 John Barrow Rd, Little Rock, AR 72204<br /><a href="tel:+15014472300" className="inline-flex min-h-11 items-center font-bold text-burgundy underline underline-offset-4">(501) 447-2300</a></address></div>
             <div className="grid gap-3">
               {instructors.map(instructor => <article key={instructor.name} className="flex items-center gap-4 border border-line bg-[#fffcf6] p-3 sm:p-4">
                 <Photo name={instructor.image} alt={instructor.name} className="aspect-[4/5] w-16 shrink-0 object-cover object-top sm:w-20" />
@@ -185,6 +246,7 @@ export default function App() {
             </div>
           </div>
         </section>
+        </>}
       </main>
 
       <footer className="border-t-4 border-gold bg-[#0d192b] py-7 text-ivory">
