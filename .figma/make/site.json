@@ -1,1 +1,10 @@
-{}
+{
+  "description": "A professional website for Parkview NJROTC that shares program information, student activities, photos, and resources with cadets, families, and the community.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
