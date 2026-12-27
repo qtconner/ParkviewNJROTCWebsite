@@ -53,9 +53,15 @@ function Eyebrow({ children, light = false }: { children: React.ReactNode; light
 }
 
 function Brand({ light = false }: { light?: boolean }) {
-  return <a href="#home" aria-label="Parkview NJROTC home" className={`inline-flex min-h-11 items-center gap-3 ${light ? 'text-ivory' : 'text-navy'}`}>
-    <Photo name="crest" alt="" priority className="size-11 shrink-0 rounded-full object-cover sm:size-[51px]" />
-    <span><span className="block font-display text-[27px] leading-none font-bold tracking-[.035em] uppercase">Parkview NJROTC</span><span className={`mt-1 hidden text-sm leading-tight font-semibold sm:block ${light ? 'text-[#d6dbe5]' : 'text-slate'}`}>Arts &amp; Science Magnet High School</span></span>
+  const [logoFailed, setLogoFailed] = useState(false)
+  return <a href="#home" aria-label="Parkview NJROTC home" className={`inline-flex min-h-11 items-center gap-2.5 sm:gap-3 ${light ? 'text-ivory' : 'text-navy'}`}>
+    <span className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      {logoFailed
+        ? <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-burgundy font-display text-xl font-bold text-white sm:size-[49px]">P</span>
+        : <img src={`${import.meta.env.BASE_URL}parkview/school-logo.webp`} alt="Parkview High School logo" width={150} height={160} className="size-9 object-contain sm:size-[49px]" onError={() => setLogoFailed(true)} />}
+      <Photo name="crest" alt="Navy JROTC crest" priority className="size-9 shrink-0 rounded-full object-cover sm:size-[49px]" />
+    </span>
+    <span><span className="block font-display text-[23px] leading-none font-bold tracking-[.035em] uppercase sm:text-[27px]">Parkview NJROTC</span><span className={`mt-1 hidden text-sm leading-tight font-semibold sm:block ${light ? 'text-[#d6dbe5]' : 'text-slate'}`}>Arts &amp; Science Magnet High School</span></span>
   </a>
 }
 
@@ -85,13 +91,13 @@ export default function App() {
       <header className="relative z-10 border-b border-[#e8e0d2] bg-ivory">
         <div className={`${wrap} flex min-h-[76px] items-center justify-between gap-4 lg:min-h-[88px]`}>
           <div onClick={() => navigate('home')}><Brand /></div>
-          <nav aria-label="Main navigation" className="hidden items-center gap-5 lg:flex xl:gap-8">
+          <nav aria-label="Main navigation" className="hidden items-center gap-5 min-[1100px]:flex xl:gap-8">
             {nav.map(([label, id]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} aria-current={active === id ? 'location' : undefined} className={`relative flex min-h-11 items-center whitespace-nowrap text-sm font-bold hover:text-burgundy ${active === id ? 'text-burgundy after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-burgundy' : 'text-navy'}`}>{label}</a>)}
           </nav>
-          <a href="#contact" onClick={() => navigate('contact')} className="hidden min-h-11 items-center gap-2 whitespace-nowrap bg-burgundy px-4 text-sm font-bold text-white hover:bg-[#65142a] lg:inline-flex xl:px-5">Join NJROTC <Icon name="arrow" size={16} /></a>
-          <button type="button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="mobile-nav" onClick={() => setMenuOpen(!menuOpen)} className="grid size-11 place-items-center border border-line lg:hidden"><Icon name={menuOpen ? 'close' : 'menu'} /></button>
+          <a href="#contact" onClick={() => navigate('contact')} className="hidden min-h-11 items-center gap-2 whitespace-nowrap bg-burgundy px-4 text-sm font-bold text-white hover:bg-[#65142a] min-[1100px]:inline-flex xl:px-5">Join NJROTC <Icon name="arrow" size={16} /></a>
+          <button type="button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="mobile-nav" onClick={() => setMenuOpen(!menuOpen)} className="grid size-11 shrink-0 place-items-center border border-line min-[1100px]:hidden"><Icon name={menuOpen ? 'close' : 'menu'} /></button>
         </div>
-        <nav id="mobile-nav" aria-label="Mobile navigation" hidden={!menuOpen} onKeyDown={(event) => { if (event.key === 'Escape') { setMenuOpen(false); document.querySelector<HTMLButtonElement>('button[aria-controls="mobile-nav"]')?.focus() } }} className="border-t border-line bg-ivory lg:hidden">
+        <nav id="mobile-nav" aria-label="Mobile navigation" hidden={!menuOpen} onKeyDown={(event) => { if (event.key === 'Escape') { setMenuOpen(false); document.querySelector<HTMLButtonElement>('button[aria-controls="mobile-nav"]')?.focus() } }} className="border-t border-line bg-ivory min-[1100px]:hidden">
           <div className={`${wrap} grid py-2`}>
             {[...nav, ['Join NJROTC', 'contact']].map(([label, id]) => <a key={id} href={`#${id}`} onClick={() => navigate(id)} aria-current={active === id ? 'location' : undefined} className="flex min-h-11 items-center border-b border-line px-2 text-sm font-bold last:border-0 aria-[current=location]:text-burgundy">{label}</a>)}
           </div>
